@@ -22,6 +22,8 @@ async function refresh(){data=await call('state');draw()}
 async function action(a){
 const [k,v]=a.split(':')
 switch(k){
+case "split":return runJob(k,$("#preset").value)
+case "download":case "verify":case "delete":return runJob(k,v)
 case 'page':tabs[index]=v;break
 case 'settings':case 'home':add(k);return
 case 'song':add(v);return
@@ -42,8 +44,20 @@ document.ondragstart=e=>{drag=e.target.closest('[data-tab]')?.dataset.tab}
 document.ondragover=e=>e.preventDefault()
 document.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length)return importing([...e.dataTransfer.files].map(f=>studio.path(f)));let t=e.target.closest('[data-tab]');if(t&&drag!=null){index=+t.dataset.tab;tabs.splice(index,0,...tabs.splice(+drag,1));draw()}}
 document.onkeydown=e=>{if(e.ctrlKey){let a={t:'home',w:'close',n:'new',o:'open',D:'duplicate'}[e.key];if(a){e.preventDefault();action(a)}}}
-studio.listen(action)
-function player(s){$('#app').innerHTML='<main>'+btn('page:home','arrow-left','Library')+'<h1>'+esc(s.name)+'</h1></main>'}
+studio.listen((k,v)=>k==="progress"?progress(Math.round(v*100)+"%"):action(k))
 async function init(){data=await call('state');({tabs,index}=data.workspace||{tabs:['home'],index:0});draw()
 if(data.smoke){add('settings');await action('duplicate');await action('close');await call('smoke',tabs.length===2&&$('#updates')?0:1)}}
 init()
+function player(s){$('#app').innerHTML='<main>'+btn('page:home','arrow-left','Library')+'<h1>'+esc(s.name)+'</h1><div class="line"><select id="preset">'+data.models.filter(m=>m.id!=='words').map(m=>'<option value="'+m.id+'" '+(m.id===s.key?'selected':'')+'>'+esc(m.name)+(m.installed?'':' · download first')+'</option>').join('')+'</select>'+btn('split','audio-lines','Separate','primary')+btn('settings','settings','Models')+'</div><section id="mixer"></section></main>'
+if(!s.duration)runJob('decode')
+else $('#mixer').textContent=(s.stems||['Original']).join(' · ')}
+let busy=false
+async function runJob(task,key){
+if(busy)return
+if(task==='download'&&key==='six'&&!confirm('Research weights. The ONNX publisher lists MIT. Verify original terms for your intended use. Download 258 MB?'))return
+if(task==='delete'&&!confirm('Delete this model from disk?'))return
+busy=true;progress(task+'…')
+try{await call('job',{task,key,id:song()?.id});notify('Completed · '+task);await refresh()}
+catch(e){notify(e.message)}
+finally{busy=false;$('#job')?.remove()}}
+function progress(text){if(!$('#job'))document.body.insertAdjacentHTML('beforeend','<div id="job"><span></span>'+btn('cancel',null,'Cancel')+'</div>');$('#job span').textContent=text}

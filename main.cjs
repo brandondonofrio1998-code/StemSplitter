@@ -1,3 +1,4 @@
+let job
 const {app,BrowserWindow,Menu,Tray,nativeImage,ipcMain,dialog,shell}=require('electron')
 const fs=require('node:fs'),path=require('node:path'),{randomUUID}=require('node:crypto')
 const {formats,accept}=require('./shell.cjs'),models=require('./models.cjs')
@@ -63,6 +64,13 @@ return {id:randomUUID(),name:path.parse(p).name,path:p,created:Date.now()}})
 db.songs.unshift(...added);save();broadcast('refresh');return added}
 case 'smoke':if(smoke)app.exit(arg);return
 // services
+case 'cancel':job?.abort();return
+case 'job':{
+if(job)throw Error('Another job is running')
+job=new AbortController()
+try{await require('./jobs.cjs').run(root,song,arg,job.signal,p=>broadcast('progress',p));save();broadcast('refresh')}
+finally{job=null}
+return}
 }
 save();broadcast('refresh')
 })

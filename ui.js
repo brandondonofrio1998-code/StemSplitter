@@ -12,6 +12,7 @@ call('workspace',{tabs,index})
 $('header').innerHTML=btn('menu','menu')+'<nav>'+tabs.map((t,i)=>'<div draggable="true" data-tab="'+i+'" class="'+(i===index?'selected':'')+'">'+icon(pages[t]?'library':'audio-lines')+'<span>'+esc(pages[t]||data.songs.find(s=>s.id===t)?.name||'Library')+'</span>'+btn('close:'+i,'x')+'</div>').join('')+'</nav>'+btn('home','plus')+'<b></b>'+btn('min','minus')+btn('max','square')+btn('quitWindow','x','','danger')
 const s=song()
 if(s){player(s);return}
+dispose()
 $('#app').innerHTML='<div class="side"><strong><img src="logo.svg">StemSplitter</strong>'+btn('open','plus','New','primary')+Object.keys(pages).filter(k=>k!=='settings').map((k,i)=>btn('page:'+k,['audio-lines','sliders-horizontal','notebook-pen','list-music'][i],pages[k],current()===k?'active':'')).join('')+'<b></b>'+btn('page:settings','settings','Settings',current()==='settings'?'active':'')+'</div><main><small>YOUR WORKSPACE</small><h1>'+esc(pages[current()]||'Library')+'</h1><section></section></main>'
 $('section').innerHTML=current()==='settings'?settings():library()
 }
@@ -22,6 +23,7 @@ async function refresh(){data=await call('state');draw()}
 async function action(a){
 const [k,v]=a.split(':')
 switch(k){
+case 'play':case 'volume':case 'restart':case 'move':case 'pitch':case 'reset':case 'solo':case 'mute':case 'repeat':return transport(k,v)
 case "split":return runJob(k,$("#preset").value)
 case "download":case "verify":case "delete":return runJob(k,v)
 case 'page':tabs[index]=v;break
@@ -46,11 +48,11 @@ document.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length)return imp
 document.onkeydown=e=>{if(e.ctrlKey){let a={t:'home',w:'close',n:'new',o:'open',D:'duplicate'}[e.key];if(a){e.preventDefault();action(a)}}}
 studio.listen((k,v)=>k==="progress"?progress(Math.round(v*100)+"%"):action(k))
 async function init(){data=await call('state');({tabs,index}=data.workspace||{tabs:['home'],index:0});draw()
-if(data.smoke){add('settings');await action('duplicate');await action('close');await call('smoke',tabs.length===2&&$('#updates')?0:1)}}
+if(data.smoke){add('settings');await action('duplicate');await action('close');if(!$('#updates')||tabs.length!==2)return call('smoke',1);const c=new AudioContext({sampleRate:44100});const n=await SignalsmithStretch(c);n.connect(c.destination);await n.addBuffers([new Float32Array(44100),new Float32Array(44100)]);await n.schedule({active:true,input:0,rate:.8,semitones:1});await c.close();await call('smoke',0)}}
 init()
-function player(s){$('#app').innerHTML='<main>'+btn('page:home','arrow-left','Library')+'<h1>'+esc(s.name)+'</h1><div class="line"><select id="preset">'+data.models.filter(m=>m.id!=='words').map(m=>'<option value="'+m.id+'" '+(m.id===s.key?'selected':'')+'>'+esc(m.name)+(m.installed?'':' · download first')+'</option>').join('')+'</select>'+btn('split','audio-lines','Separate','primary')+btn('settings','settings','Models')+'</div><section id="mixer"></section></main>'
+function player(s){if(deck?.s.id===s.id&&deck.s.group===s.group&&$('#play'))return;dispose();$('#app').innerHTML='<main>'+btn('page:home','arrow-left','Library')+'<h1>'+esc(s.name)+'</h1><div class="line"><select id="preset">'+data.models.filter(m=>m.id!=='words').map(m=>'<option value="'+m.id+'" '+(m.id===s.key?'selected':'')+'>'+esc(m.name)+(m.installed?'':' · download first')+'</option>').join('')+'</select>'+btn('split','audio-lines','Separate','primary')+btn('settings','settings','Models')+'</div><section id="mixer"></section></main>'
 if(!s.duration)runJob('decode')
-else $('#mixer').textContent=(s.stems||['Original']).join(' · ')}
+else mixer(s)}
 let busy=false
 async function runJob(task,key){
 if(busy)return

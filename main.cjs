@@ -64,6 +64,12 @@ return {id:randomUUID(),name:path.parse(p).name,path:p,created:Date.now()}})
 db.songs.unshift(...added);save();broadcast('refresh');return added}
 case 'smoke':if(smoke)app.exit(arg);return
 // services
+case 'read':{
+const file=require('./jobs.cjs').pcm(root,song,arg.name)
+const f=await fs.promises.open(file)
+try{const buf=Buffer.alloc(Math.min(2097152,Math.max(0,(await f.stat()).size-arg.offset)))
+const {bytesRead}=await f.read(buf,0,buf.length,arg.offset)
+return buf.buffer.slice(0,bytesRead)}finally{await f.close()}}
 case 'cancel':job?.abort();return
 case 'job':{
 if(job)throw Error('Another job is running')

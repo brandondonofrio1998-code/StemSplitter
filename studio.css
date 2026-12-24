@@ -423,3 +423,79 @@ details input {
   box-shadow: 0 10px 20px #0005;
   padding: 10px 16px;
 }
+#record.mute {
+  background: #ef4444;
+  color: white;
+}
+main.studio {
+  padding: 12px clamp(16px, 2.5vw, 40px) 110px;
+}
+.songTitle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #26292a;
+}
+.songTitle h1 {
+  font-size: 20px;
+  letter-spacing: -0.4px;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.songTitle button {
+  color: #9ea5a6;
+}
+.studio .line {
+  padding: 7px 0;
+  gap: 8px;
+}
+.studio select,
+.studio input[type="number"],
+.studio .line button {
+  padding: 8px 10px;
+}
+.studio #tools {
+  border-block: 1px solid #292d2e;
+  margin-bottom: 10px;
+}
+.studio #tools .line {
+  padding: 5px 0;
+}
+.studio #tools button {
+  text-transform: capitalize;
+}
+.studio footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  border-radius: 0;
+  padding: 12px 3vw;
+}
+#play i {
+  color: #09171b;
+}
+@media (max-width: 680px) {
+  .studio footer {
+    gap: 3px;
+    padding: 6px 10px;
+  }
+  .studio footer button {
+    padding: 5px;
+  }
+  .studio footer #volume,
+  .studio footer > i {
+    display: none;
+  }
+  .studio .track {
+    gap: 10px;
+  }
+  .studio #play {
+    height: 34px;
+    width: 34px;
+  }
+}

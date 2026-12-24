@@ -52,6 +52,7 @@ function practice(d) {
   d.capo ??= 0;
   d.level ??= "Advanced";
   d.hidden ??= {};
+  d.prevT = undefined;
   $("#tools").innerHTML =
     '<div class="line">' +
     btn("analyze", "audio-lines", "Analyze") +
@@ -81,7 +82,14 @@ function practice(d) {
     btn("lyrics", "mic", "Transcribe") +
     '</div><div class="line">' +
     ["waveform", "sections", "chords", "words"]
-      .map((k) => btn("toggle:" + k, null, k, !d.hidden[k] ? "active" : ""))
+      .map((k) =>
+        btn(
+          "toggle:" + k,
+          null,
+          k === "words" ? "Lyrics" : k[0].toUpperCase() + k.slice(1),
+          !d.hidden[k] ? "active" : "",
+        ),
+      )
       .join("") +
     '<select id="difficulty">' +
     ["Easy", "Medium", "Advanced"]
@@ -191,9 +199,9 @@ async function practiceAction(action) {
     }
     seek(d, item.at);
     if (field === "chords")
-      $("#hint").textContent =
-        "Guitar triad · E A D G B E · " +
-        shape(transpose(item.label, d.pitch - d.capo));
+      $("#hint").innerHTML = diagram(
+        transpose(item.label, d.pitch - d.capo, d.level),
+      );
     return;
   }
   let value = await ask(
@@ -298,3 +306,36 @@ if (typeof document !== "undefined")
     seek(d, now(d));
     practice(d);
   });
+// Movable E-shape reference. Label frets relative to the selected capo.
+function diagram(label) {
+  const positions = shape(label);
+  if (!positions) return "No triad detected";
+  const frets = positions.split(" · ").map(Number),
+    first = Math.max(1, Math.min(...frets));
+  const strings = frets
+    .map(
+      (f, i) =>
+        '<path d="M' +
+        (25 + i * 14) +
+        ' 14v60"/>' +
+        (f
+          ? '<circle fill="#39dfeb" stroke="none" cx="' +
+            (25 + i * 14) +
+            '" cy="' +
+            (24 + (f - first) * 20) +
+            '" r="5"/>'
+          : '<circle cx="' + (25 + i * 14) + '" cy="6" r="3"/>'),
+    )
+    .join("");
+  return (
+    '<div class="line"><svg width="110" height="80" fill="none" stroke="#898f92"><path d="M25 14h70M25 34h70M25 54h70M25 74h70"/>' +
+    strings +
+    '<text x="2" y="27" stroke="none" fill="#ccc">' +
+    first +
+    "</text></svg><div><strong>" +
+    esc(label) +
+    " · Guitar triad</strong><p>E A D G B E · " +
+    positions +
+    "</p></div></div>"
+  );
+}

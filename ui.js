@@ -165,6 +165,11 @@ async function refresh() {
 async function action(a) {
   const [k, v] = a.split(":");
   switch (k) {
+    case "finished":
+      $("#job")?.remove();
+      return;
+    case "record":
+      return record(deck);
     case "later":
       $("#notice")?.remove();
       return;
@@ -328,8 +333,14 @@ async function init() {
     await c.close();
     add(data.songs[0].id);
     while (!deck?.ready) await new Promise((r) => setTimeout(r, 50));
+    await deck.ctx.audioWorklet.addModule("recorder-worklet.js");
+    const id = deck.s.id;
+    await call("job", { task: "analyze", id });
+    await call("list", { id, create: "Rehearsal" });
+    if ((await call("state")).lists[0].songs[0] !== id) return call("smoke", 1);
     transport("pitch", 1);
     transport("play");
+    if (!deck.playing || deck.pitch !== 1) return call("smoke", 1);
     const mix = new Float32Array(await render(deck, false));
     const click = new Float32Array(await render(deck, true));
     console.log(
@@ -337,12 +348,14 @@ async function init() {
       mix.reduce((a, b) => Math.max(a, b), 0),
       click.reduce((a, b) => Math.max(a, b), 0),
     );
+    await uploadPcm(id, mix.buffer, { take: true });
+    if ((await call("state")).songs[0].takes[0] !== "Take 1")
+      return call("smoke", 1);
     await call(
       "smoke",
       mix.some((v) => v !== 0) &&
         click.some((v) => v !== 0) &&
-        deck.playing &&
-        deck.pitch === 1
+        mix.every(Number.isFinite)
         ? 0
         : 1,
     );
@@ -350,14 +363,20 @@ async function init() {
 }
 init();
 function player(s) {
-  if (deck?.s.id === s.id && deck.s.group === s.group && $("#play")) return;
+  if (
+    deck?.s.id === s.id &&
+    deck.s.group === s.group &&
+    deck.s.takes?.length === s.takes?.length &&
+    $("#play")
+  )
+    return;
   dispose();
   $("#app").innerHTML =
-    "<main>" +
+    '<main class="studio"><div class="songTitle">' +
     btn("page:home", "arrow-left", "Library") +
     "<h1>" +
     esc(s.name) +
-    '</h1><div class="line"><select id="preset">' +
+    '</h1></div><div class="line"><select id="preset">' +
     data.models
       .filter((m) => m.id !== "words")
       .map(
@@ -377,6 +396,9 @@ function player(s) {
     btn("settings", "settings", "Models") +
     "<b></b>" +
     btn("export", "download", "Export") +
+    '<button id="record" data-do="record">' +
+    icon("mic") +
+    "Record</button>" +
     btn("options", "ellipsis") +
     '</div><section id="mixer"></section></main>';
   if (!s.duration) runJob("decode");

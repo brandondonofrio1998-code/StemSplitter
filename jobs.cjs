@@ -18,6 +18,7 @@ function worker(d, signal, progress) {
   });
 }
 function pcm(root, s, name = "Original") {
+  if (s.takes?.includes(name)) return path.join(root, s.id, name + ".pcm");
   if (name !== "Original" && !s.stems?.includes(name))
     throw Error("Unknown track");
   return path.join(

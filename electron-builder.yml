@@ -8,6 +8,7 @@ files:
   - "*.css"
   - index.html
   - icons/**
+  - licenses/**
   - logo.svg
   - icon.png
   - click.wav
@@ -20,6 +21,7 @@ linux:
   target: AppImage
   syncDesktopName: true
 win:
+  artifactName: StemSplitter-Setup-${version}.${ext}
   icon: icon.png
   target: nsis
 nsis:

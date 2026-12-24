@@ -1,3 +1,5 @@
+process.env.ORT_DISABLE_TELEMETRY = "1";
+const staged = new Map();
 let update, updateState;
 let job;
 const {
@@ -70,6 +72,11 @@ function create(id = randomUUID(), tabs) {
   w.webContents.on("will-navigate", (e) => e.preventDefault());
   w.on("closed", () => {
     windows.delete(w);
+    for (const [ticket, item] of staged)
+      if (item.w === w) {
+        fs.rmSync(item.tmp, { force: true });
+        staged.delete(ticket);
+      }
     if (!quitting && windows.size) {
       delete db.windows[id];
       save();
@@ -192,7 +199,41 @@ ipcMain.handle("studio", async (e, action, arg) => {
     id = windows.get(w);
   if (!id) throw Error("Unknown window");
   const song = db.songs.find((s) => s.id === arg?.id);
+  const stage = staged.get(arg?.ticket);
+  if (stage && (stage.w !== w || stage.song !== song))
+    throw Error("Invalid render");
   switch (action) {
+    case "stage": {
+      const ticket = randomUUID(),
+        tmp = path.join(root, ticket + ".pcm");
+      fs.writeFileSync(tmp, "", { flag: "wx" });
+      staged.set(ticket, { w, tmp, song });
+      return ticket;
+    }
+    case "append": {
+      if (!stage || arg.part.byteLength > 2097152)
+        throw Error("Invalid audio block");
+      return fs.promises.appendFile(stage.tmp, new Uint8Array(arg.part));
+    }
+    case "unstage":
+      if (stage) {
+        fs.rmSync(stage.tmp, { force: true });
+        staged.delete(arg.ticket);
+      }
+      return;
+    case "take": {
+      if (
+        !stage ||
+        fs.statSync(stage.tmp).size !== Math.round(song.duration * 44100) * 8
+      )
+        throw Error("Incomplete recording");
+      song.takes ??= [];
+      const name = "Take " + (song.takes.length + 1);
+      fs.renameSync(stage.tmp, path.join(root, song.id, name + ".pcm"));
+      song.takes.push(name);
+      break;
+    }
+
     case "state":
       return {
         ...db,
@@ -296,14 +337,9 @@ ipcMain.handle("studio", async (e, action, arg) => {
           require("./jobs.cjs").pcm(root, song, kind),
           dest,
         );
-      const tmp = path.join(root, randomUUID() + ".pcm");
-      try {
-        await fs.promises.writeFile(tmp, new Uint8Array(arg.audio));
-        await require("./media.cjs").encode(tmp, dest);
-      } finally {
-        fs.rmSync(tmp, { force: true });
-      }
-      return;
+      if (!stage) throw Error("Missing render");
+      await require("./media.cjs").encode(stage.tmp, dest);
+      return true;
     }
     case "list": {
       let list = db.lists.find((l) => l.id === arg.list);
@@ -377,6 +413,7 @@ ipcMain.handle("studio", async (e, action, arg) => {
         broadcast("refresh");
       } finally {
         job = null;
+        broadcast("finished");
       }
       return;
     }

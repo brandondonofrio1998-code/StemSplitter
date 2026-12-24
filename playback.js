@@ -4,6 +4,7 @@ const time = (t) =>
   Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
 function dispose() {
   if (deck) {
+    deck.take?.stream.getTracks().forEach((t) => t.stop());
     clearInterval(deck.tick);
     deck.ctx.close();
     deck = null;
@@ -68,6 +69,7 @@ function now(d) {
   return d.playing ? position(d.at, d.start, d.ctx.currentTime, d.rate) : d.at;
 }
 function seek(d, t, playing = d.playing, delay = 0.08) {
+  if (d.take) return notify("Stop recording before seeking");
   const count = playing && !d.playing ? d.count || 0 : 0;
   d.at = Math.min(d.s.duration, Math.max(0, t));
   d.playing = playing;
@@ -90,6 +92,8 @@ function seek(d, t, playing = d.playing, delay = 0.08) {
 function transport(k, v) {
   const d = deck;
   if (!d?.ready) return;
+  if (d.take && !["solo", "mute", "volume"].includes(k))
+    return notify("Stop recording first");
   let t = now(d);
   trackCues(d, t);
   switch (k) {
@@ -154,7 +158,7 @@ function trackRow(name, i) {
 async function mixer(s) {
   if (deck?.s.id === s.id && deck.s.group === s.group && $("#play")) return;
   dispose();
-  const names = s.stems || ["Original"];
+  const names = [...(s.stems || ["Original"]), ...(s.takes || [])];
   $("#mixer").innerHTML =
     '<div class="line">Speed <select id="speed">' +
     [0.5, 0.6, 0.7, 0.75, 0.8, 0.9, 1, 1.1, 1.2, 1.25, 1.5, 1.75, 2]
@@ -218,6 +222,7 @@ async function mixer(s) {
     }
     const sample = await call("sample");
     if (sample) d.sample = await ctx.decodeAudioData(sample);
+    if (deck !== d) return;
     practice(d);
     apply(d);
     d.ready = true;
@@ -227,7 +232,10 @@ async function mixer(s) {
       if (deck !== d) return;
       let t = now(d);
       trackCues(d, t);
-      if (t >= s.duration && d.playing) seek(d, 0, !!d.repeat);
+      if (t >= s.duration && d.playing) {
+        if (d.take) finishRecording(d);
+        else seek(d, 0, !!d.repeat);
+      }
       if ($("#masterbox").open) loudness(d);
       $("#clock").textContent = time(t);
       $("#position").value = t;

@@ -1,3 +1,4 @@
+process.env.ORT_DISABLE_TELEMETRY = "1";
 const test = require("node:test"),
   assert = require("node:assert/strict");
 test("immutable model URLs and hashes", () => {

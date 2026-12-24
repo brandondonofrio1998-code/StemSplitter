@@ -32,6 +32,13 @@ jobs:
       - if: runner.os == 'Windows'
         run: npm run smoke
       - run: npm run build -- --x64 --publish never
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a dist/linux-unpacked/stemsplitter --smoke --no-sandbox
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath "dist/win-unpacked/StemSplitter.exe" -ArgumentList "--smoke" -Wait -PassThru
+          exit $app.ExitCode
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ runner.os }}

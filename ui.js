@@ -23,6 +23,7 @@ async function refresh(){data=await call('state');draw()}
 async function action(a){
 const [k,v]=a.split(':')
 switch(k){
+case 'sample':case 'click':case 'toggle':case 'insert':case 'edit':case 'cue':case 'analyze':case 'lyrics':return practiceAction(a)
 case 'play':case 'volume':case 'restart':case 'move':case 'pitch':case 'reset':case 'solo':case 'mute':case 'repeat':return transport(k,v)
 case "split":return runJob(k,$("#preset").value)
 case "download":case "verify":case "delete":return runJob(k,v)
@@ -48,7 +49,7 @@ document.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length)return imp
 document.onkeydown=e=>{if(e.ctrlKey){let a={t:'home',w:'close',n:'new',o:'open',D:'duplicate'}[e.key];if(a){e.preventDefault();action(a)}}}
 studio.listen((k,v)=>k==="progress"?progress(Math.round(v*100)+"%"):action(k))
 async function init(){data=await call('state');({tabs,index}=data.workspace||{tabs:['home'],index:0});draw()
-if(data.smoke){add('settings');await action('duplicate');await action('close');if(!$('#updates')||tabs.length!==2)return call('smoke',1);const c=new AudioContext({sampleRate:44100});const n=await SignalsmithStretch(c);n.connect(c.destination);await n.addBuffers([new Float32Array(44100),new Float32Array(44100)]);await n.schedule({active:true,input:0,rate:.8,semitones:1});await c.close();await call('smoke',0)}}
+if(data.smoke){add('settings');await action('duplicate');await action('close');if(!$('#updates')||tabs.length!==2)return call('smoke',1);const c=new AudioContext({sampleRate:44100});const n=await SignalsmithStretch(c);n.connect(c.destination);await n.addBuffers([new Float32Array(44100),new Float32Array(44100)]);await n.schedule({active:true,input:0,rate:.8,semitones:1});await c.close();add(data.songs[0].id);while(!deck?.ready)await new Promise(r=>setTimeout(r,50));transport('pitch',1);transport('play');await call('smoke',deck.playing&&deck.pitch===1?0:1)}}
 init()
 function player(s){if(deck?.s.id===s.id&&deck.s.group===s.group&&$('#play'))return;dispose();$('#app').innerHTML='<main>'+btn('page:home','arrow-left','Library')+'<h1>'+esc(s.name)+'</h1><div class="line"><select id="preset">'+data.models.filter(m=>m.id!=='words').map(m=>'<option value="'+m.id+'" '+(m.id===s.key?'selected':'')+'>'+esc(m.name)+(m.installed?'':' · download first')+'</option>').join('')+'</select>'+btn('split','audio-lines','Separate','primary')+btn('settings','settings','Models')+'</div><section id="mixer"></section></main>'
 if(!s.duration)runJob('decode')
@@ -59,7 +60,7 @@ if(busy)return
 if(task==='download'&&key==='six'&&!confirm('Research weights. The ONNX publisher lists MIT. Verify original terms for your intended use. Download 258 MB?'))return
 if(task==='delete'&&!confirm('Delete this model from disk?'))return
 busy=true;progress(task+'…')
-try{await call('job',{task,key,id:song()?.id});notify('Completed · '+task);await refresh()}
+try{await call('job',{task,key,id:song()?.id});if(deck&&["lyrics","analyze"].includes(task)){deck.s=(await call("state")).songs.find(x=>x.id===deck.s.id);practice(deck)}notify('Completed · '+task);await refresh()}
 catch(e){notify(e.message)}
 finally{busy=false;$('#job')?.remove()}}
 function progress(text){if(!$('#job'))document.body.insertAdjacentHTML('beforeend','<div id="job"><span></span>'+btn('cancel',null,'Cancel')+'</div>');$('#job span').textContent=text}

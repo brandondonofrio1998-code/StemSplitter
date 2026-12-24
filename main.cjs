@@ -8,6 +8,11 @@ app.commandLine.appendSwitch('disable-background-networking')
 const root=app.getPath('userData'),file=path.join(root,'library.json'),icon=path.join(__dirname,'icon.png')
 fs.mkdirSync(root,{recursive:true})
 let db=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):{songs:[],lists:[],prefs:{},windows:{}},tray
+if(smoke){
+const id=randomUUID()
+fs.mkdirSync(path.join(root,id))
+fs.writeFileSync(path.join(root,id,'Original.pcm'),Buffer.alloc(352800))
+db.songs=[{id,name:'Smoke test',duration:1}]}
 function save(){fs.writeFileSync(file+'.tmp',JSON.stringify(db));fs.renameSync(file+'.tmp',file)}
 const windows=new Map()
 function broadcast(...args){for(let w of windows.keys())w.webContents.send('event',...args)}
@@ -64,6 +69,8 @@ return {id:randomUUID(),name:path.parse(p).name,path:p,created:Date.now()}})
 db.songs.unshift(...added);save();broadcast('refresh');return added}
 case 'smoke':if(smoke)app.exit(arg);return
 // services
+case 'sample':{let f=path.join(__dirname,'click.wav');if(arg||!fs.existsSync(f)){if(!arg)return null;f=(await dialog.showOpenDialog(w,{filters:[{name:'Click sample',extensions:['wav','ogg','mp3']}]})).filePaths[0]}if(!f)return null;if(fs.statSync(f).size>2000000)throw Error('Choose a short sample under 2 MB');return Uint8Array.from(fs.readFileSync(f)).buffer}
+case "annotation":if(["analysis","words","name","notes"].includes(arg.field))song[arg.field]=arg.value;save();return
 case 'read':{
 const file=require('./jobs.cjs').pcm(root,song,arg.name)
 const f=await fs.promises.open(file)

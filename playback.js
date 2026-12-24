@@ -1,6 +1,6 @@
 let deck,master=.85
 const time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
-function dispose(){if(deck){deck.ctx.close();deck=null}}
+function dispose(){if(deck){clearInterval(deck.tick);deck.ctx.close();deck=null}}
 async function loadTrack(ctx,s,name,dest,canvas){
 const node=await SignalsmithStretch(ctx),level=ctx.createGain(),pan=ctx.createStereoPanner(),meter=ctx.createAnalyser()
 meter.fftSize=512
@@ -22,13 +22,15 @@ if(d===deck)for(let k of ['mute','solo'])$('[data-do="'+k+':'+i+'"]')?.classList
 d.output.gain.value=master}
 function now(d){return d.playing?position(d.at,d.start,d.ctx.currentTime,d.rate):d.at}
 function seek(d,t,playing=d.playing,delay=.08){
-d.at=Math.min(d.s.duration,Math.max(0,t));d.playing=playing;d.start=d.ctx.currentTime+delay
+const count=playing&&!d.playing?d.count||0:0;d.at=Math.min(d.s.duration,Math.max(0,t));d.playing=playing;d.start=d.ctx.currentTime+delay
+scheduleClick(d,count)
 for(const track of d.tracks)track.node.schedule({active:playing,input:d.at,output:d.start,rate:d.rate,semitones:d.pitch})
 if(d===deck){$('#play').innerHTML=icon(playing?'pause':'play');$('#pitch').textContent=(d.pitch>0?'+':'')+d.pitch+' st';$('#speed').value=d.rate}
 }
 function transport(k,v){
 const d=deck;if(!d?.ready)return
 let t=now(d)
+trackCues(d,t)
 switch(k){
 case 'play':d.ctx.resume();return seek(d,t>=d.s.duration?0:t,!d.playing)
 case 'move':return seek(d,t+Number(v))
@@ -40,7 +42,7 @@ case 'mute':case 'solo':d.tracks[v][k]=!d.tracks[v][k];return apply(d)
 case 'volume':master=Math.min(1,Math.max(0,master+Number(v)));$('#volume').value=master;return apply(d)
 case 'repeat':d.repeat=!d.repeat;$('[data-do="repeat"]').classList.toggle('active',d.repeat);return
 default:return}
-seek(d,t)}
+seek(d,t);practice(d)}
 function trackRow(name,i){
 return '<div class="track"><div><strong>'+icon(({Vocals:'mic',Bass:'guitar',Drums:'drum',Guitar:'guitar',Piano:'piano'})[name]||'audio-lines')+name+'</strong><div class="controls">'+btn('mute:'+i,null,'M')+btn('solo:'+i,null,'S')+'<input aria-label="Gain" type="range" min="0" max="1.5" step=".01" value=".75" data-gain="'+i+'"><input aria-label="Pan" title="Pan" type="range" min="-1" max="1" step=".01" value="0" data-pan="'+i+'"></div><meter min="0" max="1" value="0"></meter></div><div class="wave"><canvas width="1800" height="72"></canvas><em></em></div></div>'}
 async function mixer(s){
@@ -55,11 +57,12 @@ try{
 for(let i=0;i<names.length;i++){
 d.tracks.push(await loadTrack(ctx,s,names[i],output,all('canvas')[i]))
 if(deck!==d)return}
-apply(d);d.ready=true;$('#loading').textContent=''
+const sample=await call("sample");if(sample)d.sample=await ctx.decodeAudioData(sample);practice(d);apply(d);d.ready=true;$('#loading').textContent=''
 const samples=new Float32Array(512)
 function frame(){
 if(deck!==d)return
 let t=now(d)
+trackCues(d,t)
 if(t>=s.duration&&d.playing)seek(d,0,!!d.repeat)
 $('#clock').textContent=time(t);$('#position').value=t
 all('.wave em').forEach(el=>el.style.left=t/s.duration*100+'%')

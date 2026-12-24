@@ -27,5 +27,6 @@ try{const stems=await worker({task,input,dir,key,model},signal,progress)
 if(s.group)fs.rmSync(path.join(base,s.group),{recursive:true,force:true})
 Object.assign(s,{stems,group,key})}catch(e){fs.rmSync(dir,{recursive:true,force:true});throw e}}
 if(task==='analyze')s.analysis=await worker({task,input},signal,progress)
+if(task==='lyrics')s.words=await require('./lyrics.cjs').transcribe(s.stems?.includes('Vocals')?pcm(root,s,'Vocals'):input,model,signal)
 }
 module.exports={run,worker,pcm}

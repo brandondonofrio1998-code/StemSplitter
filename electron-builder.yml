@@ -1,0 +1,32 @@
+appId: org.stemsplitter.desktop
+productName: StemSplitter
+asar: false
+npmRebuild: false
+files:
+  - "*.cjs"
+  - "*.js"
+  - "*.css"
+  - index.html
+  - icons/**
+  - logo.svg
+  - icon.png
+  - click.wav
+  - LICENSE
+  - "!node_modules/onnxruntime-node/bin/**/darwin/**"
+  - "!node_modules/onnxruntime-node/bin/**/arm64/**"
+linux:
+  icon: icon.png
+  category: AudioVideo
+  target: AppImage
+  syncDesktopName: true
+win:
+  icon: icon.png
+  target: nsis
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+publish:
+  provider: github
+  owner: brandondonofrio1998-code
+  repo: StemSplitter

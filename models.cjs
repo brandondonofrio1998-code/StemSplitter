@@ -1,7 +1,66 @@
-const entries=[
-['kim','Kim Mel-Band RoFormer · 2','phuongnse/mel-roformer-kim-onnx','9151f81ee8e4f7dd96598dbeeb1b186b939911be','mel-roformer.fp16.onnx','adcbbb826f12453fbb86652b503242d565a9c81cdef1bca2fe0e54752eba91ef','MIT · Kimberley Jensen / audiojs',464],
-['mdx','UVR MDX-Net Inst HQ 4 · 2','aaatmy/uvr-mdx-net-onnx','1d1cf7c799e578a6ba1167c6ecbb010fe4c92649','UVR-MDX-NET-Inst_HQ_4.onnx','3c4b5b9b05090fdf238f38ba5046813982d50e2a652e9cb3324ea79720c3c9c8','UVR MIT attribution · Anjok07, aufr33, kuielab · no separate weight license',59],
-['four','HTDemucs · 4','StemSplitio/htdemucs-onnx','d54ed9eb60e258ea82131c6ee14578628816456a','htdemucs.onnx','68d0bf16428ef66e692cdff8a9ccf28f1ef3f69440d57e58605a4cc55fcc5e74','MIT per StemSplitio · Meta',316],
-['six','HTDemucs · 6','StemSplitio/htdemucs-6s-onnx','49df9b6989cf2150840ea65b0bef77a2e471b678','htdemucs_6s.onnx','48f8e84945579f8ab340e083339e9221e03785dbe733a52c388200b6d3ca779a','Research weights · publisher lists MIT · check upstream terms before redistribution · Meta / StemSplitio',258],
-['words','Whisper base','ggerganov/whisper.cpp','5359861c739e955e79d9a303bcbc70fb988958b1','ggml-base.bin','60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe','MIT · OpenAI / Georgi Gerganov',148]]
-module.exports=Object.fromEntries(entries.map(([id,name,repo,rev,file,sha,license,mb])=>[id,{id,name,file,sha,license,mb,url:'https://huggingface.co/'+repo+'/resolve/'+rev+'/'+file}]))
+const entries = [
+  [
+    "kim",
+    "Kim Mel-Band RoFormer · 2",
+    "phuongnse/mel-roformer-kim-onnx",
+    "9151f81ee8e4f7dd96598dbeeb1b186b939911be",
+    "mel-roformer.fp16.onnx",
+    "adcbbb826f12453fbb86652b503242d565a9c81cdef1bca2fe0e54752eba91ef",
+    "MIT · Kimberley Jensen / audiojs",
+    464,
+  ],
+  [
+    "mdx",
+    "UVR MDX-Net Inst HQ 4 · 2",
+    "aaatmy/uvr-mdx-net-onnx",
+    "1d1cf7c799e578a6ba1167c6ecbb010fe4c92649",
+    "UVR-MDX-NET-Inst_HQ_4.onnx",
+    "3c4b5b9b05090fdf238f38ba5046813982d50e2a652e9cb3324ea79720c3c9c8",
+    "UVR MIT attribution · Anjok07, aufr33, kuielab · no separate weight license",
+    59,
+  ],
+  [
+    "four",
+    "HTDemucs · 4",
+    "StemSplitio/htdemucs-onnx",
+    "d54ed9eb60e258ea82131c6ee14578628816456a",
+    "htdemucs.onnx",
+    "68d0bf16428ef66e692cdff8a9ccf28f1ef3f69440d57e58605a4cc55fcc5e74",
+    "MIT per StemSplitio · Meta",
+    316,
+  ],
+  [
+    "six",
+    "HTDemucs · 6",
+    "StemSplitio/htdemucs-6s-onnx",
+    "49df9b6989cf2150840ea65b0bef77a2e471b678",
+    "htdemucs_6s.onnx",
+    "48f8e84945579f8ab340e083339e9221e03785dbe733a52c388200b6d3ca779a",
+    "Research weights · publisher lists MIT · check upstream terms before redistribution · Meta / StemSplitio",
+    258,
+  ],
+  [
+    "words",
+    "Whisper base",
+    "ggerganov/whisper.cpp",
+    "5359861c739e955e79d9a303bcbc70fb988958b1",
+    "ggml-base.bin",
+    "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
+    "MIT · OpenAI / Georgi Gerganov",
+    148,
+  ],
+];
+module.exports = Object.fromEntries(
+  entries.map(([id, name, repo, rev, file, sha, license, mb]) => [
+    id,
+    {
+      id,
+      name,
+      file,
+      sha,
+      license,
+      mb,
+      url: "https://huggingface.co/" + repo + "/resolve/" + rev + "/" + file,
+    },
+  ]),
+);

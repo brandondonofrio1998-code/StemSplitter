@@ -1,0 +1,68 @@
+const {app,BrowserWindow,Menu,Tray,nativeImage,ipcMain,dialog,shell}=require('electron')
+const fs=require('node:fs'),path=require('node:path'),{randomUUID}=require('node:crypto')
+const {formats,accept}=require('./shell.cjs'),models=require('./models.cjs')
+const smoke=process.argv.includes('--smoke')
+if(smoke)app.setPath('userData',fs.mkdtempSync(path.join(require('node:os').tmpdir(),'split-')))
+app.commandLine.appendSwitch('disable-background-networking')
+const root=app.getPath('userData'),file=path.join(root,'library.json'),icon=path.join(__dirname,'icon.png')
+fs.mkdirSync(root,{recursive:true})
+let db=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):{songs:[],lists:[],prefs:{},windows:{}},tray
+function save(){fs.writeFileSync(file+'.tmp',JSON.stringify(db));fs.renameSync(file+'.tmp',file)}
+const windows=new Map()
+function broadcast(...args){for(let w of windows.keys())w.webContents.send('event',...args)}
+function create(id=randomUUID(),tabs){
+const w=new BrowserWindow({width:1260,height:800,minWidth:480,minHeight:320,frame:false,backgroundColor:'#101213',icon,show:!smoke,webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}})
+windows.set(w,id)
+if(tabs)db.windows[id]={tabs,index:0}
+w.webContents.setWindowOpenHandler(()=>({action:'deny'}))
+w.webContents.on('will-navigate',e=>e.preventDefault())
+w.on('closed',()=>{windows.delete(w);if(!quitting&&windows.size){delete db.windows[id];save()}})
+w.loadFile('index.html')
+if(smoke){w.webContents.on('console-message',(_,d)=>console.log(d.message));setTimeout(()=>app.exit(1),25000)}
+return w}
+let quitting=false
+app.on('before-quit',()=>quitting=true)
+app.on('window-all-closed',()=>app.quit())
+function menu(w){
+const item=(label,accelerator,key)=>({label,accelerator,click:()=>w.webContents.send('event',key)})
+return Menu.buildFromTemplate([{label:'File',submenu:[item('Home','Ctrl+T','home'),item('New Window','Ctrl+N','new'),item('Open Audio','Ctrl+O','open'),item('Close Tab','Ctrl+W','close'),{role:'close'},{role:'quit'}]},{role:'editMenu'},{label:'View',submenu:[{role:'reload'},{role:'togglefullscreen'},{role:'zoomIn'},{role:'zoomOut'},{role:'resetZoom'}]},{label:'Tabs',submenu:[item('Duplicate','Ctrl+Shift+D','duplicate'),item('Close others',undefined,'others'),item('Detach',undefined,'detach')]}])}
+app.whenReady().then(()=>{
+Menu.setApplicationMenu(null)
+const ids=Object.keys(db.windows)
+if(ids.length)ids.forEach(id=>create(id));else create()
+if(!smoke){tray=new Tray(nativeImage.createFromPath(icon).resize({width:24}))
+const first=()=>windows.keys().next().value
+const toggle=()=>first().isVisible()?first().hide():first().show()
+tray.on('click',toggle)
+tray.setContextMenu(Menu.buildFromTemplate([{label:'Show / Hide',click:toggle},...['New Project','Desktop Settings'].map((label,i)=>({label,click:()=>{first().show();first().webContents.send('event',i?'settings':'open')}})),{role:'quit'}]))}
+})
+function startup(on){
+if(process.platform==='linux'){
+const dir=path.join(app.getPath('appData'),'autostart'),dest=path.join(dir,'stemsplitter.desktop')
+fs.mkdirSync(dir,{recursive:true})
+if(on)fs.writeFileSync(dest,'[Desktop Entry]\nType=Application\nName=StemSplitter\nExec="'+(process.env.APPIMAGE||process.execPath)+'"'+(app.isPackaged?'':' "'+__dirname+'"')+'\n')
+else fs.rmSync(dest,{force:true})
+}else app.setLoginItemSettings({openAtLogin:on,args:app.isPackaged?[]:[__dirname]})}
+ipcMain.handle('studio',async(e,action,arg)=>{
+const w=BrowserWindow.fromWebContents(e.sender),id=windows.get(w)
+if(!id)throw Error('Unknown window')
+const song=db.songs.find(s=>s.id===arg?.id)
+switch(action){
+case 'state':return {...db,windows:undefined,workspace:db.windows[id],models:Object.values(models).map(m=>({...m,installed:fs.existsSync(path.join(root,m.file))})),smoke}
+case 'workspace':db.windows[id]=arg;save();return
+case 'window':create(undefined,arg);return
+case 'menu':menu(w).popup({window:w});return
+case 'min':w.minimize();return
+case 'max':w.isMaximized()?w.unmaximize():w.maximize();return
+case 'quitWindow':w.close();return
+case 'prefs':if(arg.startup!==undefined)startup(arg.startup);Object.assign(db.prefs,arg);break
+case 'import':{
+const paths=arg|| (await dialog.showOpenDialog(w,{properties:['openFile','multiSelections'],filters:[{name:'Audio and video',extensions:formats}]})).filePaths
+const added=paths.map(p=>{const stat=fs.statSync(p);if(!stat.isFile()||!accept(p,stat.size))throw Error('Unsupported format or size (limit 1.5 GB): '+path.basename(p))
+return {id:randomUUID(),name:path.parse(p).name,path:p,created:Date.now()}})
+db.songs.unshift(...added);save();broadcast('refresh');return added}
+case 'smoke':if(smoke)app.exit(arg);return
+// services
+}
+save();broadcast('refresh')
+})

@@ -11,7 +11,7 @@ let db=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):{songs:[],lists:[],
 if(smoke){
 const id=randomUUID()
 fs.mkdirSync(path.join(root,id))
-fs.writeFileSync(path.join(root,id,'Original.pcm'),Buffer.alloc(352800))
+const raw=new Float32Array(88200);raw[24000]=raw[24001]=.5;fs.writeFileSync(path.join(root,id,'Original.pcm'),raw)
 db.songs=[{id,name:'Smoke test',duration:1}]}
 function save(){fs.writeFileSync(file+'.tmp',JSON.stringify(db));fs.renameSync(file+'.tmp',file)}
 const windows=new Map()
@@ -69,6 +69,31 @@ return {id:randomUUID(),name:path.parse(p).name,path:p,created:Date.now()}})
 db.songs.unshift(...added);save();broadcast('refresh');return added}
 case 'smoke':if(smoke)app.exit(arg);return
 // services
+case 'export':{
+const {formats,chart,archive}=require('./exports.cjs'),{kind,ext}=arg
+if(!formats.includes(ext))throw Error('Unsupported format')
+let suffix=['txt','musicxml','zip'].includes(kind)?kind:ext
+const {filePath}=await dialog.showSaveDialog(w,{defaultPath:song.name.replace(/[^a-zA-Z0-9 _-]/g,'_')+'-'+kind+'.'+suffix,filters:[{name:suffix,extensions:[suffix]}]})
+if(!filePath)return
+const dest=filePath.toLowerCase().endsWith('.'+suffix)?filePath:filePath+'.'+suffix
+if(suffix==='txt'||suffix==='musicxml')return fs.promises.writeFile(dest,chart(arg.chords,suffix==='musicxml'))
+if(kind==='zip')return archive(root,song,ext,dest)
+if(!['mix','click'].includes(kind))return require('./media.cjs').encode(require('./jobs.cjs').pcm(root,song,kind),dest)
+const tmp=path.join(root,randomUUID()+'.pcm')
+try{await fs.promises.writeFile(tmp,new Uint8Array(arg.audio));await require('./media.cjs').encode(tmp,dest)}
+finally{fs.rmSync(tmp,{force:true})}
+return}
+case 'list':{
+let list=db.lists.find(l=>l.id===arg.list)
+if(arg.create){list={name:arg.create,id:randomUUID(),songs:[]};db.lists.push(list)}
+if(arg.remove)db.lists=db.lists.filter(l=>l!==list)
+else if(song&&list){if(list.songs.includes(song.id))list.songs=list.songs.filter(id=>id!==song.id);else list.songs.push(song.id)}
+break}
+case 'remove':{
+if(job)throw Error('Wait until processing finishes')
+fs.rmSync(path.join(root,song.id),{recursive:true,force:true})
+db.songs=db.songs.filter(s=>s!==song)
+db.lists.forEach(l=>l.songs=l.songs.filter(id=>id!==song.id));break}
 case 'sample':{let f=path.join(__dirname,'click.wav');if(arg||!fs.existsSync(f)){if(!arg)return null;f=(await dialog.showOpenDialog(w,{filters:[{name:'Click sample',extensions:['wav','ogg','mp3']}]})).filePaths[0]}if(!f)return null;if(fs.statSync(f).size>2000000)throw Error('Choose a short sample under 2 MB');return Uint8Array.from(fs.readFileSync(f)).buffer}
 case "annotation":if(["analysis","words","name","notes"].includes(arg.field))song[arg.field]=arg.value;save();return
 case 'read':{

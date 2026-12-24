@@ -49,13 +49,14 @@ async function mixer(s){
 if(deck?.s.id===s.id&&deck.s.group===s.group&&$('#play'))return
 dispose()
 const names=s.stems||['Original']
-$('#mixer').innerHTML='<div class="line">Speed <select id="speed">'+[.5,.6,.7,.75,.8,.9,1,1.1,1.2,1.25,1.5,1.75,2].map(x=>'<option '+(x===1?'selected':'')+' value="'+x+'">'+Math.round(x*100)+'%</option>').join('')+'</select> Pitch '+btn('pitch:-1','minus')+'<strong id="pitch">0 st</strong>'+btn('pitch:1','plus')+btn('reset',null,'Reset')+'<b></b><span id="loading">Loading…</span></div><div id="tools"></div><div id="lanes"></div>'+names.map(trackRow).join('')+'<footer>'+btn('restart','arrow-left','','','Restart')+btn('move:-10','rotate-ccw','','','Back 10s')+'<button class="primary" id="play" data-do="play">'+icon('play')+'</button>'+btn('move:10','rotate-cw','','','Forward 10s')+'<span id="clock"></span><input id="position" aria-label="Seek" type="range" value="0" min="0" max="'+s.duration+'" step=".01">'+time(s.duration)+btn('repeat','repeat')+icon('volume-2')+'<input id="volume" aria-label="Volume" type="range" min="0" max="1" step=".01" value="'+master+'"></footer>'
+$('#mixer').innerHTML='<div class="line">Speed <select id="speed">'+[.5,.6,.7,.75,.8,.9,1,1.1,1.2,1.25,1.5,1.75,2].map(x=>'<option '+(x===1?'selected':'')+' value="'+x+'">'+Math.round(x*100)+'%</option>').join('')+'</select> Pitch '+btn('pitch:-1','minus')+'<strong id="pitch">0 st</strong>'+btn('pitch:1','plus')+btn('reset',null,'Reset')+'<b></b><span id="loading">Loading…</span></div><div id="tools"></div><div id="lanes"></div>'+names.map(trackRow).join('')+'<details id="masterbox"><summary>Mastering</summary><div id="mastering"></div></details><footer>'+btn('restart','arrow-left','','','Restart')+btn('move:-10','rotate-ccw','','','Back 10s')+'<button class="primary" id="play" data-do="play">'+icon('play')+'</button>'+btn('move:10','rotate-cw','','','Forward 10s')+'<span id="clock"></span><input id="position" aria-label="Seek" type="range" value="0" min="0" max="'+s.duration+'" step=".01">'+time(s.duration)+btn('repeat','repeat')+icon('volume-2')+'<input id="volume" aria-label="Volume" type="range" min="0" max="1" step=".01" value="'+master+'"></footer>'
 const ctx=new AudioContext({sampleRate:44100,latencyHint:'interactive'}),output=ctx.createGain()
 output.connect(ctx.destination)
-const d=deck={ctx,s,output,tracks:[],at:0,rate:1,pitch:0,playing:false}
+const d=deck={fx:{low:0,high:0,threshold:0},ctx,s,output,tracks:[],at:0,rate:1,pitch:0,playing:false}
+const bus=chain(d);mastering(d)
 try{
 for(let i=0;i<names.length;i++){
-d.tracks.push(await loadTrack(ctx,s,names[i],output,all('canvas')[i]))
+d.tracks.push(await loadTrack(ctx,s,names[i],bus,all('canvas')[i]))
 if(deck!==d)return}
 const sample=await call("sample");if(sample)d.sample=await ctx.decodeAudioData(sample);practice(d);apply(d);d.ready=true;$('#loading').textContent=''
 const samples=new Float32Array(512)
@@ -64,6 +65,7 @@ if(deck!==d)return
 let t=now(d)
 trackCues(d,t)
 if(t>=s.duration&&d.playing)seek(d,0,!!d.repeat)
+if($('#masterbox').open)loudness(d)
 $('#clock').textContent=time(t);$('#position').value=t
 all('.wave em').forEach(el=>el.style.left=t/s.duration*100+'%')
 d.tracks.forEach((track,i)=>{track.meter.getFloatTimeDomainData(samples);all('meter')[i].value=Math.max(...samples,-Math.min(...samples))})

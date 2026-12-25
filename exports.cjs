@@ -62,3 +62,39 @@ async function archive(root, s, ext, dest) {
   }
 }
 module.exports = { formats, chart, archive };
+
+// Use a sibling staging file to preserve an existing export if encoding fails.
+async function saveExport(file, suffix, sources, confirm, write) {
+  const dest = file.toLowerCase().endsWith("." + suffix)
+    ? file
+    : file + "." + suffix;
+  const exists = fs.existsSync(dest);
+  if (exists) {
+    const stat = fs.statSync(dest);
+    if (
+      sources.some((p) => {
+        if (!p || !fs.existsSync(p)) return false;
+        const source = fs.statSync(p);
+        return stat.dev === source.dev && stat.ino === source.ino;
+      })
+    )
+      throw Error("Choose a different file to keep the imported audio intact.");
+    if (dest !== file && !(await confirm(dest))) return false;
+  }
+  const temp = path.join(
+    path.dirname(dest),
+    ".stemsplitter-" + require("node:crypto").randomUUID() + "." + suffix,
+  );
+  try {
+    await write(temp);
+    if (!exists && fs.existsSync(dest))
+      throw Error(
+        "A file appeared at the export path. Choose a different name.",
+      );
+    fs.renameSync(temp, dest);
+    return true;
+  } finally {
+    fs.rmSync(temp, { force: true });
+  }
+}
+module.exports.saveExport = saveExport;

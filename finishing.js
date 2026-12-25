@@ -175,9 +175,10 @@ async function finish(k, v) {
     const audio = ["mix", "click"].includes(kind)
       ? await render(d, kind === "click")
       : null;
-    if (audio) await uploadPcm(s.id, audio, { ext, kind });
-    else await call("export", { id: s.id, ext, kind, chords });
-    return notify("Export dialog closed");
+    const saved = audio
+      ? await uploadPcm(s.id, audio, { ext, kind })
+      : await call("export", { id: s.id, ext, kind, chords });
+    return notify(saved ? "Export saved" : "Export cancelled");
   }
   if (k === "options")
     return modal(

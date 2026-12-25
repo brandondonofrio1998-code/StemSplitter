@@ -2,6 +2,8 @@
 
 An experimental offline desktop practice studio for x64 Linux and Windows. Import local audio or video, isolate instruments, practice a section, edit lyrics and chords, then export a mix. No account, hosted application, embedded model weights or remote inference. Independent project, unaffiliated with Moises.
 
+[Download v0.1.0](https://github.com/brandondonofrio1998-code/StemSplitter/releases/tag/v0.1.0) · [Linux installation by distribution](INSTALL-LINUX.md)
+
 ## Run from source
 
 Install Git, Node.js 24 with npm, and system FFmpeg with ffprobe on PATH. The Linux build needs a graphical desktop. On Ubuntu install FFmpeg with `sudo apt install ffmpeg`. On Windows use `winget install --id Gyan.FFmpeg -e` and reopen the terminal. Use the commands below in Bash or PowerShell.

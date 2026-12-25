@@ -22,6 +22,8 @@ function setup(updater, prefs, save, send) {
   });
   updater.on("update-not-available", () => {
     checking = false;
+    offered = false;
+    version = undefined;
     message("current");
   });
   updater.on("update-downloaded", (info) => {
@@ -54,6 +56,7 @@ function setup(updater, prefs, save, send) {
           prefs.skip = version;
           offered = false;
           save();
+          message("skipped");
         }
         break;
       case "install":

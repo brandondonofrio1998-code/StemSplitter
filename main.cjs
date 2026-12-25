@@ -23,6 +23,15 @@ if (smoke)
     "userData",
     fs.mkdtempSync(path.join(require("node:os").tmpdir(), "split-")),
   );
+if (!smoke && !app.requestSingleInstanceLock()) app.exit(0);
+app.on("second-instance", () => {
+  const w = windows.keys().next().value;
+  if (w) {
+    if (w.isMinimized()) w.restore();
+    w.show();
+    w.focus();
+  }
+});
 app.commandLine.appendSwitch("disable-background-networking");
 const root = app.getPath("userData"),
   file = path.join(root, "library.json"),
@@ -323,23 +332,37 @@ ipcMain.handle("studio", async (e, action, arg) => {
         filters: [{ name: suffix, extensions: [suffix] }],
       });
       if (!filePath) return;
-      const dest = filePath.toLowerCase().endsWith("." + suffix)
-        ? filePath
-        : filePath + "." + suffix;
-      if (suffix === "txt" || suffix === "musicxml")
-        return fs.promises.writeFile(
-          dest,
-          chart(arg.chords, suffix === "musicxml"),
-        );
-      if (kind === "zip") return archive(root, song, ext, dest);
-      if (!["mix", "click"].includes(kind))
-        return require("./media.cjs").encode(
-          require("./jobs.cjs").pcm(root, song, kind),
-          dest,
-        );
-      if (!stage) throw Error("Missing render");
-      await require("./media.cjs").encode(stage.tmp, dest);
-      return true;
+      return require("./exports.cjs").saveExport(
+        filePath,
+        suffix,
+        db.songs.map((s) => s.path),
+        async (dest) =>
+          (
+            await dialog.showMessageBox(w, {
+              type: "warning",
+              message: "Replace this file?",
+              detail: dest,
+              buttons: ["Cancel", "Replace"],
+              defaultId: 0,
+              cancelId: 0,
+            })
+          ).response === 1,
+        async (dest) => {
+          if (suffix === "txt" || suffix === "musicxml")
+            return fs.promises.writeFile(
+              dest,
+              chart(arg.chords, suffix === "musicxml"),
+            );
+          if (kind === "zip") return archive(root, song, ext, dest);
+          if (!["mix", "click"].includes(kind))
+            return require("./media.cjs").encode(
+              require("./jobs.cjs").pcm(root, song, kind),
+              dest,
+            );
+          if (!stage) throw Error("Missing render");
+          await require("./media.cjs").encode(stage.tmp, dest);
+        },
+      );
     }
     case "list": {
       let list = db.lists.find((l) => l.id === arg.list);

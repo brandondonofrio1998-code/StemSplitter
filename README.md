@@ -4,6 +4,12 @@ An experimental offline desktop practice studio for x64 Linux and Windows. Impor
 
 [Download v0.1.0](https://github.com/brandondonofrio1998-code/StemSplitter/releases/tag/v0.1.0) · [Linux installation by distribution](INSTALL-LINUX.md)
 
+## Appearance in 0.1.1
+
+The published 0.1.0 installers retain the original Studio interface. In the 0.1.1 source build, open **Settings → Appearance**. Studio, Dusk, Ember and Paper each supply a palette and default accent. Choose a custom accent after selecting the theme. Low-contrast text and waveforms use the theme's readable accent. Choose a full sidebar, narrow icon rail or top navigation, then set spacing, text size and corner shape.
+
+Changes are stored locally and applied across open windows. **Reset appearance** restores Studio without changing models, projects or update preferences.
+
 ## Run from source
 
 Install Git, Node.js 24 with npm, and system FFmpeg with ffprobe on PATH. The Linux build needs a graphical desktop. On Ubuntu install FFmpeg with `sudo apt install ffmpeg`. On Windows use `winget install --id Gyan.FFmpeg -e` and reopen the terminal. Use the commands below in Bash or PowerShell.
@@ -50,22 +56,14 @@ Tempo is a single estimate with an assumed four-beat bar. Sections use energy an
 
 ## Release and update test
 
-Run the Desktop workflow on main first. From a clean checkout of the initial version use the following commands.
+Version 0.1.0 is published. For the next release, verify that the Desktop workflow passed on main and package.json says 0.1.1. From a clean checkout use the following commands.
 
 ```sh
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-The tag must match package.json. GitHub Actions builds both targets, checks the version and creates a draft using the workflow token. Review both installers, block maps, latest.yml and latest-linux.yml in [Releases](https://github.com/brandondonofrio1998-code/StemSplitter/releases). Publish as a regular release. Install it on both platforms. For a second release, commit a change and run the following commands.
-
-```sh
-npm version patch
-git push origin main
+git tag -a v0.1.1 -m "StemSplitter 0.1.1"
 git push origin v0.1.1
 ```
 
-Review and publish the second draft. With 0.1.0 installed, test Settings → Check for updates. Verify Later, then check again, choose Download, quit normally and confirm the old version still runs. Check again and explicitly select Restart & install. Test Skip this version on a separate profile. Startup checks default to off. Builds from source do not self-update. Configure signing before wider distribution.
+The tag must match package.json. GitHub Actions builds both targets, checks the version and creates a draft using the workflow token. Review both installers, block maps, latest.yml and latest-linux.yml in [Releases](https://github.com/brandondonofrio1998-code/StemSplitter/releases). Verify SHA256SUMS.txt and the installer hashes in each update manifest, then publish as a regular release. With 0.1.0 installed, test Settings → Check for updates. Verify Later, then check again, choose Download, quit normally and confirm the old version still runs. Check again and explicitly select Restart & install. Test Skip this version on a separate profile. Startup checks default to off. Builds from source do not self-update. Configure signing before wider distribution.
 
 ## Credits
 

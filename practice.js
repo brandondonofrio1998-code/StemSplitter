@@ -108,7 +108,7 @@ function practice(d) {
   all(".wave").forEach((w) => {
     w.style.visibility = d.hidden.waveform ? "hidden" : "visible";
     w.style.backgroundImage =
-      "linear-gradient(90deg,#ffffff20 1px,transparent 1px)";
+      "linear-gradient(90deg,color-mix(in srgb,var(--text) 18%,transparent) 1px,transparent 1px)";
     w.style.backgroundSize = 6000 / bpm / d.s.duration + "% 100%";
     w.style.backgroundPositionX =
       ((a.offset || 0) / d.s.duration) * w.clientWidth + "px";
@@ -319,7 +319,7 @@ function diagram(label) {
         (25 + i * 14) +
         ' 14v60"/>' +
         (f
-          ? '<circle fill="#39dfeb" stroke="none" cx="' +
+          ? '<circle fill="var(--link)" stroke="none" cx="' +
             (25 + i * 14) +
             '" cy="' +
             (24 + (f - first) * 20) +
@@ -328,9 +328,9 @@ function diagram(label) {
     )
     .join("");
   return (
-    '<div class="line"><svg width="110" height="80" fill="none" stroke="#898f92"><path d="M25 14h70M25 34h70M25 54h70M25 74h70"/>' +
+    '<div class="line"><svg width="110" height="80" fill="none" stroke="var(--muted)"><path d="M25 14h70M25 34h70M25 54h70M25 74h70"/>' +
     strings +
-    '<text x="2" y="27" stroke="none" fill="#ccc">' +
+    '<text x="2" y="27" stroke="none" fill="var(--text)">' +
     first +
     "</text></svg><div><strong>" +
     esc(label) +

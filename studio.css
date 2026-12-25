@@ -3,11 +3,10 @@
 }
 body {
   margin: 0;
-  background: #101213;
-  color: #e0e0e0;
-  font: 14px system-ui;
-  --cyan: #39dfeb;
-  --edge: #2a2a2a;
+  background: var(--bg);
+  color: var(--text);
+  font: var(--font, 14px) system-ui;
+  --tint: color-mix(in srgb, var(--link) 13%, var(--panel));
   color-scheme: dark;
   user-select: none;
 }
@@ -26,7 +25,7 @@ button,
 }
 header {
   height: 40px;
-  background: #17191c;
+  background: var(--panel);
   -webkit-app-region: drag;
   gap: 0;
 }
@@ -40,7 +39,7 @@ nav {
 }
 nav div {
   padding: 0 4px 0 12px;
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--radius) 8px 0 0;
   height: 36px;
   margin-top: 4px;
   cursor: pointer;
@@ -52,7 +51,7 @@ nav span {
   white-space: nowrap;
 }
 nav .selected {
-  background: #101213;
+  background: var(--bg);
 }
 nav button {
   padding: 5px;
@@ -70,11 +69,11 @@ select,
 textarea {
   font: inherit;
   color: inherit;
-  background: #232629;
+  background: var(--control);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 10px;
-  accent-color: var(--cyan);
+  accent-color: var(--accent);
 }
 button {
   cursor: pointer;
@@ -84,7 +83,7 @@ button {
 }
 button:hover,
 nav div:hover {
-  background: #232629;
+  background: var(--control);
 }
 button.danger:hover {
   background: #ef4444;
@@ -99,8 +98,8 @@ i {
 }
 .primary,
 .primary:hover {
-  background: var(--cyan);
-  color: #09171b;
+  background: var(--accent);
+  color: var(--ink);
   justify-content: center;
   font-weight: 650;
   padding: 11px 18px;
@@ -109,8 +108,8 @@ i {
   filter: brightness(1.12);
 }
 .active {
-  color: var(--cyan);
-  background: #193035;
+  color: var(--link);
+  background: var(--tint);
 }
 #app {
   height: calc(100vh - 40px);
@@ -120,7 +119,7 @@ i {
 .side {
   flex-direction: column;
   align-items: stretch;
-  background: #17191c;
+  background: var(--panel);
   width: 220px;
   padding: 24px 16px;
   gap: 5px;
@@ -148,7 +147,7 @@ main {
   min-width: 0;
 }
 small {
-  color: #888;
+  color: var(--muted);
   font-size: 11px;
   letter-spacing: 1.5px;
   font-weight: 650;
@@ -163,22 +162,22 @@ h2 {
   margin: 0 0 15px;
 }
 p {
-  color: #999;
+  color: var(--muted);
   margin: 6px 0 0;
   line-height: 1.5;
 }
 .drop {
   cursor: pointer;
-  border: 1px dashed #3c575b;
+  border: 1px dashed var(--edge);
   border-radius: 12px;
-  background: radial-gradient(ellipse at top, #193034, #151a1c 75%);
+  background: radial-gradient(ellipse at top, var(--tint), var(--panel) 75%);
   padding: 42px 15px;
   flex-direction: column;
   margin-bottom: 34px;
   text-align: center;
 }
 .drop i:first-child {
-  color: var(--cyan);
+  color: var(--link);
   width: 32px;
   height: 32px;
 }
@@ -189,7 +188,7 @@ p {
   margin: 0 0 12px;
 }
 .drop button i:first-child {
-  color: inherit;
+  color: var(--ink);
   width: 18px;
   height: 18px;
 }
@@ -200,14 +199,14 @@ p {
   overflow: hidden;
 }
 .row i {
-  color: var(--cyan);
+  color: var(--link);
 }
 article,
 dialog {
   border: 1px solid var(--edge);
-  background: #1a1a1a;
+  background: var(--surface);
   padding: 20px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   margin-bottom: 16px;
 }
 .line {
@@ -222,9 +221,9 @@ aside {
   bottom: 16px;
   right: 16px;
   max-width: 80%;
-  background: #232629;
-  border: 1px solid #384448;
-  border-radius: 8px;
+  background: var(--control);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
   padding: 16px;
   z-index: 10;
   overflow-wrap: anywhere;
@@ -241,7 +240,7 @@ dialog::backdrop {
   height: 4px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #383b3e;
+  background: var(--control);
 }
 @media (max-width: 720px) {
   .side {
@@ -271,8 +270,9 @@ dialog::backdrop {
   align-items: center;
   gap: 14px;
   padding: 8px 16px;
-  background: #193035;
-  border-radius: 8px;
+  background: var(--tint);
+  border-radius: var(--radius);
+  z-index: 5;
 }
 .controls,
 footer,
@@ -283,7 +283,7 @@ footer,
 }
 .track {
   padding: 15px 0;
-  border-top: 1px solid #292c2e;
+  border-top: 1px solid var(--edge);
   gap: 24px;
 }
 .controls {
@@ -291,7 +291,7 @@ footer,
   gap: 4px;
 }
 .controls button {
-  background: #242728;
+  background: var(--control);
   padding: 6px 9px;
 }
 .controls .solo {
@@ -308,13 +308,13 @@ footer,
 }
 .controls input[data-pan] {
   width: 52px;
-  accent-color: #bbb;
+  accent-color: var(--muted);
 }
 .wave {
   position: relative;
   flex: 1;
   min-width: 70px;
-  background: #15191b;
+  background: var(--panel);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -329,7 +329,7 @@ em {
   top: 0;
   bottom: 0;
   width: 2px;
-  background: white;
+  background: var(--text);
   pointer-events: none;
 }
 meter {
@@ -339,9 +339,9 @@ meter {
 footer {
   position: sticky;
   bottom: 0;
-  background: #17191c;
+  background: var(--panel);
   padding: 14px;
-  border: 1px solid #2a2a2a;
+  border: 1px solid var(--edge);
   border-radius: 12px;
   margin-top: 20px;
   flex-wrap: wrap;
@@ -377,19 +377,19 @@ input[type="number"] {
   position: relative;
   overflow: auto;
   margin: 5px 0;
-  background: #17191c;
-  border-radius: 8px;
+  background: var(--panel);
+  border-radius: var(--radius);
 }
 .cue {
   flex: none;
-  border-right: 1px solid #303438;
+  border-right: 1px solid var(--edge);
 }
 .cue.on {
-  background: #18535a;
+  background: var(--tint);
 }
 .cue button + button {
   padding: 4px;
-  color: #888;
+  color: var(--muted);
 }
 #hint {
   font-size: 12px;
@@ -402,8 +402,8 @@ textarea {
 details {
   margin-top: 20px;
   padding: 14px;
-  background: #1a1a1a;
-  border-radius: 8px;
+  background: var(--surface);
+  border-radius: var(--radius);
 }
 summary {
   cursor: pointer;
@@ -417,8 +417,8 @@ details input {
   right: 16px;
   top: 48px;
   max-width: 92%;
-  background: #202729;
-  border: 1px solid #385659;
+  background: var(--surface);
+  border: 1px solid var(--edge);
   border-radius: 10px;
   box-shadow: 0 10px 20px #0005;
   padding: 10px 16px;
@@ -435,7 +435,7 @@ main.studio {
   align-items: center;
   gap: 16px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #26292a;
+  border-bottom: 1px solid var(--edge);
 }
 .songTitle h1 {
   font-size: 20px;
@@ -446,7 +446,7 @@ main.studio {
   white-space: nowrap;
 }
 .songTitle button {
-  color: #9ea5a6;
+  color: var(--muted);
 }
 .studio .line {
   padding: 7px 0;
@@ -458,7 +458,7 @@ main.studio {
   padding: 8px 10px;
 }
 .studio #tools {
-  border-block: 1px solid #292d2e;
+  border-block: 1px solid var(--edge);
   margin-bottom: 10px;
 }
 .studio #tools .line {
@@ -477,7 +477,7 @@ main.studio {
   padding: 12px 3vw;
 }
 #play i {
-  color: #09171b;
+  color: var(--ink);
 }
 @media (max-width: 680px) {
   .studio footer {

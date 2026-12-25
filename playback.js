@@ -37,7 +37,7 @@ async function loadTrack(ctx, s, name, dest, canvas) {
   }
   if (canvas) {
     const g = canvas.getContext("2d");
-    g.fillStyle = "#41cdd6";
+    g.fillStyle = getComputedStyle(document.body).getPropertyValue("--link");
     peaks.forEach((v, i) => {
       const h = Math.max(1, Math.min(36, v * 45));
       g.fillRect(i * 2, 36 - h, 1.5, h * 2);

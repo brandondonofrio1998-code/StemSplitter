@@ -128,6 +128,7 @@ function library() {
 }
 function settings() {
   return (
+    appearancePanel() +
     '<article><h2>Desktop</h2><label><input type="checkbox" data-pref="startup" ' +
     (data.prefs.startup ? "checked" : "") +
     "> Launch on startup</label></article><article><h2>Model Manager</h2>" +
@@ -170,6 +171,10 @@ async function action(a) {
       return;
     case "record":
       return record(deck);
+    case "theme":
+      return changeLook("theme", v);
+    case "restoreLook":
+      return changeLook("reset");
     case "later":
       $("#notice")?.remove();
       return;
@@ -309,19 +314,38 @@ document.onkeydown = (e) => {
   }
 };
 studio.listen((k, v) =>
-  k === "update"
-    ? notice(v)
-    : k === "progress"
-      ? progress(Math.round(v * 100) + "%")
-      : action(k),
+  k === "appearance"
+    ? receiveAppearance(v)
+    : k === "update"
+      ? notice(v)
+      : k === "progress"
+        ? progress(Math.round(v * 100) + "%")
+        : action(k),
 );
 async function init() {
   data = await call("state");
+  applyAppearance(data.prefs.appearance);
   ({ tabs, index } = data.workspace || { tabs: ["home"], index: 0 });
   draw();
   notice(data.updateState);
   if (data.smoke) {
     add("settings");
+    await action("theme:Dusk");
+    await changeLook("layout", "Top bar");
+    await changeLook("accent", "#5533dd");
+    const prefs = (await call("state")).prefs;
+    if (
+      prefs.appearance.accent !== "#5533dd" ||
+      document.body.dataset.theme !== "Dusk" ||
+      document.body.dataset.layout !== "Top bar"
+    )
+      return call("smoke", 1);
+    await action("restoreLook");
+    if (
+      document.body.dataset.theme !== "Studio" ||
+      document.body.dataset.layout !== "Sidebar"
+    )
+      return call("smoke", 1);
     await action("duplicate");
     await action("close");
     if (!$("#updates") || tabs.length !== 2) return call("smoke", 1);

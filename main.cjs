@@ -274,6 +274,14 @@ ipcMain.handle("studio", async (e, action, arg) => {
     case "quitWindow":
       w.close();
       return;
+    case "appearance": {
+      const value = require("./appearance.js").appearanceOptions(arg);
+      db.prefs.appearance = value;
+      save();
+      for (const other of windows.keys())
+        if (other !== w) other.webContents.send("event", "appearance", value);
+      return;
+    }
     case "prefs":
       if (arg.startup !== undefined) startup(arg.startup);
       Object.assign(db.prefs, arg);
